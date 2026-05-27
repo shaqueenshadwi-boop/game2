@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 Master Quiz Indonesia</title>
+    <style>
+        :root {
+            --bg: #faf8ef;
+            --grid-bg: #bbada0;
+            --cell: #cdc1b4;
+            --text: #776e65;
+            --wrong: #f65e3b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* BERANDA & OVERLAY */
+        #home-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .btn-start {
+            padding: 15px 50px;
+            font-size: 24px;
+            background-color: #8f7a66;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .btn-start:hover { transform: scale(1.1); background-color: var(--text); }
+
+        /* AREA PERMAINAN */
+        .score-container {
+            background: var(--grid-bg);
+            padding: 10px 30px;
+            border-radius: 5px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .grid {
+            width: 380px;
+            height: 380px;
+            background: var(--grid-bg);
+            border-radius: 10px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 12px;
+        }
+
+        .cell {
+            width: 85px; height: 85px;
+            background: var(--cell);
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        /* WARNA ANGKA */
+        .tile-2 { background: #eee4da; color: var(--text); }
+        .tile-4 { background: #ede0c8; color: var(--text); }
+        .tile-8 { background: #f2b179; color: white; }
+        .tile-16 { background: #f59563; color: white; }
+        .tile-32 { background: #f67c5f; color: white; }
+        .tile-64 { background: #f65e3b; color: white; }
+        .tile-128 { background: #edcf72; color: white; font-size: 28px; }
+        .tile-256 { background: #edcc61; color: white; font-size: 28px; }
+        .tile-512 { background: #edc850; color: white; font-size: 28px; }
+        .tile-1024 { background: #edc53f; color: white; font-size: 20px; }
+        .tile-2048 { background: #edc22e; color: white; font-size: 20px; }
+
+        /* MODAL KUIS */
+        #quiz-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .opt-btn {
+            padding: 15px;
+            border: 2px solid #8f7a66;
+            background: white;
+            color: #8f7a66;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .opt-btn:hover { background: #8f7a66; color: white; }
+
+        /* ANIMASI */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-15px); }
+            50% { transform: translateX(15px); }
+            75% { transform: translateX(-15px); }
+        }
+
+        .shake-anim { animation: shake 0.4s ease-in-out; background: #ff7675 !important; }
+
+        .warning-text { color: var(--wrong); font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <!-- HALAMAN BERANDA -->
+    <div id="home-screen">
+        <h1 style="font-size: 55px; margin-bottom: 5px;">2048 MASTER</h1>
+        <h2 style="color: #8f7a66; margin-top: 0;">Edisi Pengetahuan Umum</h2>
+        <p style="max-width: 450px; line-height: 1.6; font-size: 18px;">
+            Aturan: Setiap kali angka menyatu, kuis akan muncul. <br>
+            <b>Hati-hati!</b> Jika jawaban salah, progres Anda akan di-reset ke nol dan kembali ke sini.
+        </p>
+        <button class="btn-start" onclick="mulaiGame()">MULAI PERMAINAN</button>
+    </div>
+
+    <!-- UI GAME -->
+    <div class="score-container">SKOR: <span id="score">0</span></div>
+    <div class="grid" id="grid"></div>
+
+    <!-- MODAL KUIS -->
+    <div id="quiz-modal">
+        <div id="modal-box" class="modal-content">
+            <h2 id="question-text">Memuat Pertanyaan...</h2>
+            <div id="options" class="options-grid"></div>
+            <p class="warning-text">⚠️ SALAH JAWAB = GAME OVER!</p>
+        </div>
+    </div>
+
+    <script>
+        const gridDisplay = document.getElementById('grid');
+        const scoreDisplay = document.getElementById('score');
+        const homeScreen = document.getElementById('home-screen');
+        const quizModal = document.getElementById('quiz-modal');
+        const modalBox = document.getElementById('modal-box');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options');
+
+        let squares = [];
+        let score = 0;
+        let isQuizActive = false;
+
+        // BANK DATA PERTANYAAN (Bisa ditambah sampai ribuan)
+        const bankSoal = [
+            { q: "Apa ibukota negara Indonesia?", a: ["Jakarta", "Surabaya", "Bandung", "IKN"], c: 0 },
+            { q: "Siapa penemu benua Amerika?", a: ["Marco Polo", "Vasco da Gama", "Chris Columbus", "Amerigo V"], c: 2 },
+            { q: "Planet terdekat dari Matahari adalah?", a: ["Venus", "Bumi", "Merkurius", "Mars"], c: 2 },
+            { q: "Berapa jumlah provinsi di Indonesia saat ini?", a: ["34", "38", "37", "40"], c: 1 },
+            { q: "Hewan apa yang dijuluki Raja Hutan?", a: ["Macan", "Singa", "Gajah", "Serigala"], c: 1 },
+            { q: "Lagu Indonesia Raya diciptakan oleh?", a: ["WR Suprat
